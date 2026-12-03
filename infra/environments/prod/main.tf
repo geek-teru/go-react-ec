@@ -28,16 +28,6 @@ module "network" {
 }
 
 # ----------------------------------------
-# ECS
-# ----------------------------------------
-module "ecs" {
-  source = "../../modules/ecs"
-
-  env          = var.env
-  service_name = var.service_name
-}
-
-# ----------------------------------------
 # ALB
 # ----------------------------------------
 module "alb" {
@@ -50,8 +40,24 @@ module "alb" {
   public_subnet_ids = module.network.public_subnet_ids
   security_group_id = module.network.alb_security_group_id
 
-  zone_name   = "geek-teru.com"
-  domain_name = "${var.service_name}.geek-teru.com"
+  zone_name   = var.zone_name
+  domain_name = "${var.service_name}.${var.zone_name}"
 
   enable_access_log = true
+}
+
+# ----------------------------------------
+# ECS
+# ----------------------------------------
+module "ecs" {
+  source = "../../modules/ecs"
+
+  env          = var.env
+  service_name = var.service_name
+
+  private_app_subnet_ids = module.network.private_app_subnet_ids
+  api_security_group_id  = module.network.api_security_group_id
+  api_target_group_arn   = module.alb.api_target_group_arn
+  api_image_tag          = var.api_image_tag
+
 }
