@@ -1,3 +1,11 @@
+# ECR だけを先に作る（初回。ECS サービスを作る前にイメージを push するため）
+#   cd infra/environments/prod
+#   terraform apply \
+#     -target=module.ecs.aws_ecr_repository.api \
+#     -target=module.ecs.aws_ecr_lifecycle_policy.api \
+#     -target=module.ecs.aws_ecr_repository.web \
+#     -target=module.ecs.aws_ecr_lifecycle_policy.web
+
 # -----------------------------
 # API
 # -----------------------------

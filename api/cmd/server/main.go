@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/geek-teru/go-react-ec/api/internal/config"
-	"github.com/geek-teru/go-react-ec/api/internal/db"
+	// "github.com/geek-teru/go-react-ec/api/internal/db"
 	"github.com/geek-teru/go-react-ec/api/internal/httpserver"
 )
 
@@ -30,19 +30,20 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	// TODO: ヘルスチェック確認のためDB接続は一時的に無効化する
+	// gormDB, err := db.ConnectGORM() // 後続で各機能に渡す
+	// if err != nil {
+	// 	return err
+	// }
 
-	gormDB, err := db.ConnectGORM() // 後続で各機能に渡す
-	if err != nil {
-		return err
-	}
+	// sqlDB, err := gormDB.DB() // GORM の下の *sql.DB。PingContext を持つ
+	// if err != nil {
+	// 	return err
+	// }
+	// defer sqlDB.Close()
 
-	sqlDB, err := gormDB.DB() // GORM の下の *sql.DB。PingContext を持つ
-	if err != nil {
-		return err
-	}
-	defer sqlDB.Close()
-
-	e := httpserver.New(logger, sqlDB)
+	// e := httpserver.New(logger, sqlDB)
+	e := httpserver.New(logger, nil)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 

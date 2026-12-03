@@ -1,0 +1,59 @@
+name: api-build-deploy
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: environment
+        description: 'target environment'
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs: 
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+
+    env:
+      SERVICE_NAME: sample-ec
+      CONTAINER_NAME: api
+      DOCKER_CTX: ./api
+      DOCKERFILE: ./api/Dockerfile
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set Environment Variables
+        run: |
+          ECR_REPOSITORY_NAME=${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ inputs.environment }}-${{ env.SERVICE_NAME }}/${{ env.CONTAINER_NAME }}
+          echo "ECR_REPOSITORY_NAME=$ECR_REPOSITORY_NAME" >> $GITHUB_ENV
+
+          ECS_CLUSTER_NAME=${{ inputs.environment }}-${{ env.SERVICE_NAME }}
+          echo "ECS_CLUSTER_NAME=$ECS_CLUSTER_NAME" >> $GITHUB_ENV
+
+          ECS_TASK_NAME=${{ inputs.environment }}-${{ env.SERVICE_NAME }}-${{ env.CONTAINER_NAME }}
+          echo "ECS_TASK_NAME=$ECS_TASK_NAME" >> $GITHUB_ENV
+
+      - name: AWS login
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_CICD_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: ECR login
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set Image Tag
+        run: |
+          image_tag=$(TZ=Asia/Tokyo date +%Y%m%d-%H%M)
+          echo "IMAGE_TAG=${image_tag}" >> $GITHUB_ENV
+
+      - name: Build
+        uses: ./.github/actions/build
+
+      - name: Deploy
+        uses: ./.github/actions/deploy
