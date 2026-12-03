@@ -31,6 +31,6 @@ output "api_log_group_name" {
   value = aws_cloudwatch_log_group.api.name
 }
 
-output "web_log_group_name" {
-  value = aws_cloudwatch_log_group.web.name
+output "api_service_name" {
+  value = aws_ecs_service.api.name
 }
