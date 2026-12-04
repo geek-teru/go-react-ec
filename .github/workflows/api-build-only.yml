@@ -1,4 +1,4 @@
-name: api-build-deploy
+name: api-build-only
 on:
   workflow_dispatch:
     inputs:
