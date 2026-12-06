@@ -28,10 +28,16 @@ resource "aws_ecs_task_definition" "api" {
         {
           name          = "api"
           containerPort = 8080
+          hostPort      = 8080 # awsvpc では containerPort と同じ値を AWS が補うので、差分を出さないよう明示する
           protocol      = "tcp"
           appProtocol   = "http"
         }
       ]
+
+      # AWS が空配列で補う項目。書かないとタスク定義の作り直しのたびに差分に出るので明示する
+      mountPoints    = []
+      volumesFrom    = []
+      systemControls = []
 
       # DB の接続情報は「Aurora Serverless v2 によるデータベースの構築」で足す
       environment = [
