@@ -4,9 +4,11 @@ description: Deploy a new task to ECS
 runs:
   using: composite
   steps:
+    # tags は taskDefinition の外に返るので、中に入れて新しいリビジョンへ引き継ぐ（Terraform の default_tags と差分を出さないため）
     - name: Download current task definition
       run: |
-        aws ecs describe-task-definition --task-definition ${{ env.ECS_TASK_NAME }} --query taskDefinition > task-definition.json
+        aws ecs describe-task-definition --task-definition ${{ env.ECS_TASK_NAME }} --include TAGS \
+          | jq '.taskDefinition + {tags: .tags}' > task-definition.json
       shell: bash
 
     - name: Render new task definition
