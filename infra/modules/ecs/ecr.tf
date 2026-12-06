@@ -44,7 +44,8 @@ resource "aws_ecr_lifecycle_policy" "api" {
 # Web
 # -----------------------------
 resource "aws_ecr_repository" "web" {
-  name = "${local.name_prefix}/web"
+  name         = "${local.name_prefix}/web"
+  force_delete = true
 
   image_scanning_configuration {
     scan_on_push = true
