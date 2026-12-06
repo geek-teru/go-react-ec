@@ -1,6 +1,8 @@
 # ----------------------------------------
 # api のイメージ。var.api_image_tag があれば ECR のそのタグを、無ければ稼働中のサービスのイメージを使う
 # ----------------------------------------
+
+# 稼働中の api サービスの情報を取得
 data "aws_ecs_service" "api" {
   count = var.api_image_tag == "" ? 1 : 0
 
@@ -8,6 +10,7 @@ data "aws_ecs_service" "api" {
   service_name = "${local.name_prefix}-api" # aws_ecs_service.api を参照すると循環するので文字列で書く
 }
 
+# 取得した稼働中サービスのタスク定義を取得
 data "aws_ecs_container_definition" "api" {
   count = var.api_image_tag == "" ? 1 : 0
 
