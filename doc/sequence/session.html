@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>セッションの発行と検証</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --font-sans:"Inter","Noto Sans JP",-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic Medium","Yu Gothic",Meiryo,sans-serif;
+  --font-mono:"JetBrains Mono","Noto Sans JP",ui-monospace,SFMono-Regular,Consolas,monospace;
+  --bg:#f4f6fa; --panel:#ffffff; --fg:#131820; --muted:#5a6472;
+  --line:#dce3ed; --band:rgba(37,99,235,.035); --note:#ffffff;
+  --wire:#47617f; --actor:#2563eb; --actor-bg:rgba(37,99,235,.07);
+  --grp-bg:rgba(37,99,235,.04); --grp-line:rgba(37,99,235,.3);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1218; --panel:#161b22; --fg:#e5e9f0; --muted:#97a2b2;
+    --line:#262e39; --band:rgba(96,165,250,.05); --note:#1a2029;
+    --wire:#8ea6c2; --actor:#7cb0f5; --actor-bg:rgba(96,165,250,.12);
+    --grp-bg:rgba(96,165,250,.06); --grp-line:rgba(96,165,250,.28);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1218; --panel:#161b22; --fg:#e5e9f0; --muted:#97a2b2;
+  --line:#262e39; --band:rgba(96,165,250,.05); --note:#1a2029;
+  --wire:#8ea6c2; --actor:#7cb0f5; --actor-bg:rgba(96,165,250,.12);
+  --grp-bg:rgba(96,165,250,.06); --grp-line:rgba(96,165,250,.28);
+}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:var(--font-sans);
+  line-height:1.7; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+.wrap{max-width:1280px;margin:0 auto;padding:32px 20px 64px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+h1{font-size:22px;margin:0 0 6px;letter-spacing:-.01em;font-weight:700}
+.sub{color:var(--muted);font-size:13.5px;margin:0}
+#themeBtn{
+  flex:none;background:var(--panel);color:var(--muted);border:1px solid var(--line);
+  border-radius:8px;padding:7px 12px;font-size:12.5px;cursor:pointer;font-family:inherit;
+}
+#themeBtn:hover{color:var(--fg)}
+.legend{
+  display:flex;flex-wrap:wrap;gap:18px;padding:12px 16px;margin-bottom:16px;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:12.5px;color:var(--muted)
+}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend svg{flex:none}
+.diagram{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:8px;overflow-x:auto;
+}
+.diagram svg{display:block;width:100%;height:auto;font-family:inherit}
+.phase{font-size:13px;font-weight:700;fill:var(--fg)}
+.msg{font-size:12.5px;fill:var(--fg)}
+.det{font-size:11px;fill:var(--muted);font-family:var(--font-mono)}
+.note{font-size:11.5px;fill:var(--fg)}
+.grp{font-size:11px;font-weight:600;fill:var(--muted)}
+.aname{font-size:14.5px;font-weight:700}
+.asub{font-size:10.5px;fill:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>セッションの発行と検証</h1>
+      <p class="sub">ログイン・認証が要る API の呼び出し・ログアウトの流れ（全 25 ステップ）。前提: Cookie sid にはランダムな ID だけを入れ、中身は Valkey の session:&lt;id&gt;（TTL 30 日、スライディング）に置く。cart-api 以外の API も同じく pkg/auth の RequireAuth で検証する</p>
+    </div>
+    <button id="themeBtn" type="button">テーマ切替</button>
+  </header>
+
+  <div class="legend">
+    <span><svg width="42" height="10"><line x1="1" y1="5" x2="34" y2="5" stroke="currentColor" stroke-width="1.8"/><path d="M34,1 L42,5 L34,9 z" fill="currentColor"/></svg> 通常のリクエスト</span>
+    <span><svg width="42" height="10"><line x1="1" y1="5" x2="34" y2="5" stroke="currentColor" stroke-width="1.8" stroke-dasharray="1 3"/><path d="M34,1 L42,5 L34,9 z" fill="currentColor"/></svg> レスポンス・ブラウザのリダイレクト（302）</span>
+    <span>角丸の枠 = そのアクター内部の処理</span>
+  </div>
+
+  <div class="diagram"><svg id="seq" role="img" aria-label="ブラウザ、ALB、web-cart、cart-api、member-api、Valkey の間のセッションの発行・検証・破棄のシーケンス図"></svg></div>
+</div>
+
+<script>
+(function(){
+
+  /* ==========================================================================
+     ここから下の CONFIG ブロックだけを編集する。
+     描画エンジン（RENDERER）は触らない。座標はすべて自動計算される。
+     ========================================================================== */
+
+  // --- アクター（左から並ぶ順に定義する）---------------------------------
+  //   id  : ステップから参照する短い識別子
+  //   name: 枠内の大きい文字
+  //   sub : 枠内の小さい補足（役割・ドメインなど）
+  var A = [
+    {id:'br',     name:'Browser',    sub:'会員のブラウザ'},
+    {id:'alb',    name:'ALB',        sub:'パスで振り分け'},
+    {id:'web',    name:'web-cart',   sub:'カート画面（SSR）'},
+    {id:'cart',   name:'cart-api',   sub:'pkg/auth RequireAuth'},
+    {id:'member', name:'member-api', sub:'会員・セッション'},
+    {id:'vk',     name:'Valkey',     sub:'ElastiCache Serverless'}
+  ];
+
+  var PH = [
+    { t:'① ログイン — セッション ID を作り直して保存する',
+      s:[
+        {f:'br', t:'alb', k:'call', m:'メールとパスワードを送信',
+         d:['POST /api/auth/login', '{email, password}']},
+        {f:'alb', t:'member', k:'call', m:'member-api へ転送',
+         d:['/api/auth/* → member-api']},
+        {self:'member', m:['Origin を検査（CheckOrigin）', 'パスワードを bcrypt で照合', '失敗は 401（どちらが違うかは返さない）']},
+        {f:'member', t:'vk', k:'call', m:'古いセッションを削除（古い sid があれば）',
+         d:['DEL session:<old_id>']},
+        {self:'member', m:['新しいセッション ID を生成', '32 バイトの乱数を base64url に']},
+        {f:'member', t:'vk', k:'call', m:'セッションを保存',
+         d:['SET session:<id> {user_id, created_at, last_seen_at}', 'EX 30 日']},
+        {f:'vk', t:'member', k:'ret', m:'OK'},
+        {f:'member', t:'br', k:'ret', m:'200 とセッションの Cookie（ALB 経由）',
+         d:['Set-Cookie: sid=<id>; HttpOnly; Secure;', 'SameSite=Lax; Path=/; Max-Age=2592000']}
+      ]},
+    { t:'② 認証が要る API の呼び出し — カート画面の表示',
+      s:[
+        {f:'br', t:'alb', k:'call', m:'カート画面を開く',
+         d:['GET /cart', 'Cookie: sid=<id>']},
+        {f:'alb', t:'web', k:'call', m:'web-cart へ転送',
+         d:['/cart* → web-cart']},
+        {f:'web', t:'cart', k:'call', m:'カートを取得（Cookie を引き継ぐ）',
+         d:['GET http://cart-api:8080/api/cart', 'Cookie: sid=<id>']},
+        {group:'セッションの検証 — Service Connect の内部 API（ALB には出さない）',
+         s:[
+           {f:'cart', t:'member', k:'call', m:'セッションを検証',
+            d:['POST http://member-api:8080/internal/sessions/verify', '{session_id}']},
+           {f:'member', t:'vk', k:'call', m:'セッションを取得',
+            d:['GET session:<id>']},
+           {f:'vk', t:'member', k:'ret', m:'セッションの中身',
+            d:['{user_id, created_at, last_seen_at}']},
+           {self:'member', m:['TTL の延長（スライディング）', '前の延長から 1 時間以上たっていれば延ばす']},
+           {f:'member', t:'vk', k:'call', m:'last_seen_at を更新して TTL を 30 日に戻す',
+            d:['SET session:<id> {…} EX 30 日']},
+           {f:'member', t:'cart', k:'ret', m:'ユーザーを返す（無効・期限切れは 401）',
+            d:['200 {id, email, name}']}
+         ]},
+        {self:'cart', m:['ユーザーを context に置く（UserFromContext）', '401 → 401、タイムアウト（2 秒）→ 503']},
+        {f:'cart', t:'web', k:'ret', m:'カートを返す',
+         d:['200 {items, subtotal}']},
+        {f:'web', t:'br', k:'ret', m:'カート画面を返す（401 ならログイン画面へ）'}
+      ]},
+    { t:'③ ログアウト — セッションを消して Cookie を破棄する',
+      s:[
+        {f:'br', t:'alb', k:'call', m:'ログアウトを送信',
+         d:['POST /api/auth/logout', 'Cookie: sid=<id>']},
+        {f:'alb', t:'member', k:'call', m:'member-api へ転送',
+         d:['/api/auth/* → member-api']},
+        {self:'member', m:['Origin を検査（CheckOrigin）']},
+        {f:'member', t:'vk', k:'call', m:'セッションを削除',
+         d:['DEL session:<id>']},
+        {f:'member', t:'br', k:'ret', m:'204 と Cookie の破棄（ALB 経由）',
+         d:['Set-Cookie: sid=; Max-Age=0']}
+      ]}
+  ];
+
+  /* ==========================================================================
+     RENDERER — 以下は編集しない
+     ========================================================================== */
+
+  var GAP = 320, MARGIN = 120, TOP = 78;
+  var W = MARGIN*2 + GAP*(A.length-1);
+  var M = {};
+  A.forEach(function(a,i){ a.x = MARGIN + GAP*i; a.c = 'var(--wire)'; M[a.id] = a; });
+
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  var out = [], bands = [], subs = [], y = 100, n = 0;
+
+  function render(st){
+    if (st.group){ drawGroup(st); } else { drawStep(st); }
+  }
+
+  function drawGroup(g){
+    var top = y - 4;
+    y += 22;
+    g.s.forEach(drawStep);
+    var bot = y - 2;
+    subs.push('<rect x="52" y="'+top+'" width="'+(W-104)+'" height="'+(bot-top)+
+              '" rx="8" fill="var(--grp-bg)" stroke="var(--grp-line)" stroke-width="1" stroke-dasharray="1 3"/>');
+    subs.push('<text x="66" y="'+(top+16)+'" class="grp">'+esc(g.group)+'</text>');
+    y = bot + 18;
+  }
+
+  function drawStep(st){
+    n++;
+    if (st.self){
+      var a = M[st.self], L = st.m;
+      var bh = L.length*17 + 16, by = y + 2, bw = 336;
+      var bx = a.x + 32;
+      if (bx + bw > W - 12){ bx = a.x - 32 - bw; }   // 右端に収まらなければ左へ出す
+      var loop = (bx > a.x)
+        ? 'M'+a.x+' '+(by+9)+' h14 v18 h-14'
+        : 'M'+a.x+' '+(by+9)+' h-14 v18 h14';
+      out.push('<path d="'+loop+'" fill="none" stroke="'+a.c+
+               '" stroke-width="1.6" marker-end="url(#m-arrow)"/>');
+      out.push('<rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" rx="8" fill="var(--note)" stroke="'+
+               a.c+'" stroke-opacity="0.35"/>');
+      L.forEach(function(t,i){
+        var txt = (i === 0 ? '(' + n + ') ' : '') + t;
+        out.push('<text x="'+(bx+14)+'" y="'+(by+23+i*17)+'" class="note">'+esc(txt)+'</text>');
+      });
+      y = by + bh + 22;
+      return;
+    }
+    var f = M[st.f], t2 = M[st.t];
+    var head = '(' + n + ') ' + st.m;
+    var lines = [head].concat(st.d || []);
+    var nl = lines.length;
+    var ay = y + 12 + (nl-1)*15 + 9;
+    var cx = (f.x + t2.x) / 2;
+
+    lines.forEach(function(t3,i){
+      var ty = ay - 9 - (nl-1-i)*15;
+      var cls = (i===0) ? 'msg' : 'det';
+      out.push('<text x="'+cx+'" y="'+ty+'" class="'+cls+'" text-anchor="middle">'+esc(t3)+'</text>');
+    });
+
+    var dir = t2.x > f.x ? 1 : -1;
+    var x1 = f.x + dir*3, x2 = t2.x - dir*6;
+    var dash = st.k === 'call' ? 'none' : '1 3';
+    out.push('<line x1="'+x1+'" y1="'+ay+'" x2="'+x2+'" y2="'+ay+'" stroke="'+f.c+
+             '" stroke-width="1.8" stroke-dasharray="'+dash+'" marker-end="url(#m-arrow)"/>');
+    y = ay + 24;
+  }
+
+  PH.forEach(function(p){
+    var bandTop = y - 20;
+    out.push('<rect x="26" y="'+(y-13)+'" width="4" height="17" rx="2" fill="var(--muted)"/>');
+    out.push('<text x="38" y="'+y+'" class="phase">'+esc(p.t)+'</text>');
+    y += 30;
+    p.s.forEach(render);
+    bands.push('<rect x="10" y="'+bandTop+'" width="'+(W-20)+'" height="'+(y-8-bandTop)+
+               '" rx="10" fill="var(--band)"/>');
+    y += 18;
+  });
+
+  var H = y + 62;
+  var BOT = H - 56;
+
+  var defs = '<defs><marker id="m-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--wire)"/></marker></defs>';
+
+  var frame = [];
+  A.forEach(function(a){
+    frame.push('<line x1="'+a.x+'" y1="'+TOP+'" x2="'+a.x+'" y2="'+BOT+'" stroke="var(--line)" stroke-width="1.5"/>');
+  });
+  function actorBox(a, by){
+    return '<rect x="'+(a.x-76)+'" y="'+by+'" width="152" height="48" rx="10" fill="var(--actor-bg)" stroke="var(--actor)" stroke-width="1.6"/>'+
+      '<text x="'+a.x+'" y="'+(by+22)+'" class="aname" text-anchor="middle" fill="var(--actor)">'+esc(a.name)+'</text>'+
+      '<text x="'+a.x+'" y="'+(by+38)+'" class="asub" text-anchor="middle">'+esc(a.sub)+'</text>';
+  }
+  A.forEach(function(a){ frame.push(actorBox(a, 30)); frame.push(actorBox(a, BOT)); });
+
+  var svg = document.getElementById('seq');
+  svg.setAttribute('viewBox', '0 0 '+W+' '+H);
+  svg.setAttribute('width', W);
+  svg.setAttribute('height', H);
+  svg.style.minWidth = Math.min(W, 1000) + 'px';
+  svg.innerHTML = defs + bands.join('') + subs.join('') + frame.join('') + out.join('');
+
+  document.getElementById('themeBtn').addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-theme');
+    if (!cur){
+      cur = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+  });
+})();
+</script>
+</body>
+</html>
