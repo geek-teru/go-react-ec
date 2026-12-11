@@ -16,6 +16,7 @@
   --line:#dce3ed; --band:rgba(37,99,235,.035); --note:#ffffff;
   --wire:#47617f; --actor:#2563eb; --actor-bg:rgba(37,99,235,.07);
   --grp-bg:rgba(37,99,235,.04); --grp-line:rgba(37,99,235,.3);
+  --hl:#dc2626;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
@@ -23,6 +24,7 @@
     --line:#262e39; --band:rgba(96,165,250,.05); --note:#1a2029;
     --wire:#8ea6c2; --actor:#7cb0f5; --actor-bg:rgba(96,165,250,.12);
     --grp-bg:rgba(96,165,250,.06); --grp-line:rgba(96,165,250,.28);
+    --hl:#f87171;
   }
 }
 :root[data-theme="dark"]{
@@ -30,6 +32,7 @@
   --line:#262e39; --band:rgba(96,165,250,.05); --note:#1a2029;
   --wire:#8ea6c2; --actor:#7cb0f5; --actor-bg:rgba(96,165,250,.12);
   --grp-bg:rgba(96,165,250,.06); --grp-line:rgba(96,165,250,.28);
+    --hl:#f87171;
 }
 body{
   margin:0; background:var(--bg); color:var(--fg);
@@ -60,6 +63,7 @@ h1{font-size:22px;margin:0 0 6px;letter-spacing:-.01em;font-weight:700}
 .msg{font-size:12.5px;fill:var(--fg)}
 .det{font-size:11px;fill:var(--muted);font-family:var(--font-mono)}
 .note{font-size:11.5px;fill:var(--fg)}
+#seq text.hl{fill:var(--hl)}
 .grp{font-size:11px;font-weight:600;fill:var(--muted)}
 .aname{font-size:14.5px;font-weight:700}
 .asub{font-size:10.5px;fill:var(--muted)}
@@ -113,7 +117,7 @@ h1{font-size:22px;margin:0 0 6px;letter-spacing:-.01em;font-weight:700}
          d:['GET /internal/carts/:userId']},
         {f:'cart', t:'order', k:'ret', m:'カートの中身（空なら 422）',
          d:['{items, subtotal}']},
-        {self:'order', m:['注文を pending で作成してコミット', 'orders（金額は 0）と order_items（スナップショット）']},
+        {self:'order', hl:true, m:['注文を pending で作成してコミット', 'orders（金額は 0）と order_items（スナップショット）']},
         {f:'order', t:'promo', k:'call', m:'クーポン・ポイントを予約',
          d:['POST /internal/reservations', '{order_id, user_id, subtotal, coupon_code?, use_points}']},
         {self:'promo', m:['1 トランザクションで pricing.Calculate', '→ coupon_redemptions → ポイントの Use', '→ reservations（reserved）']},
@@ -145,7 +149,7 @@ h1{font-size:22px;margin:0 0 6px;letter-spacing:-.01em;font-weight:700}
         {f:'order', t:'cart', k:'call', m:'カートを削除',
          d:['DELETE /internal/carts/:userId']},
         {f:'cart', t:'order', k:'ret', m:'204（冪等）'},
-        {self:'order', m:['1 トランザクションで注文を paid に', '（paid_at・points_earned）、stripe_events に記録']},
+        {self:'order', hl:true, m:['1 トランザクションで注文を paid に', '（paid_at・points_earned）、stripe_events に記録']},
         {f:'order', t:'st', k:'ret', m:'200（途中で失敗したら 500 → Stripe が再送）'}
       ]},
     { t:'④ 取り消し（補償） — Stripe の失敗・期限切れ',
@@ -155,7 +159,7 @@ h1{font-size:22px;margin:0 0 6px;letter-spacing:-.01em;font-weight:700}
            {f:'order', t:'promo', k:'call', m:'予約を取り消す',
             d:['POST /internal/reservations/:orderId/cancel']},
            {f:'promo', t:'order', k:'ret', m:'cancelled（利用記録の削除・ポイントの Revert）'},
-           {self:'order', m:['注文を expired に']},
+           {self:'order', hl:true, m:['注文を expired に']},
            {f:'order', t:'web', k:'ret', m:'エラーを返す',
             d:['503']}
          ]},
@@ -166,7 +170,7 @@ h1{font-size:22px;margin:0 0 6px;letter-spacing:-.01em;font-weight:700}
            {f:'order', t:'promo', k:'call', m:'予約を取り消す（冪等）',
             d:['POST /internal/reservations/:orderId/cancel']},
            {f:'promo', t:'order', k:'ret', m:'cancelled（確定済みは 409）'},
-           {self:'order', m:['1 トランザクションで pending の注文を expired に', 'stripe_events に記録（pending 以外は何もしない）']},
+           {self:'order', hl:true, m:['1 トランザクションで pending の注文を expired に', 'stripe_events に記録（pending 以外は何もしない）']},
            {f:'order', t:'st', k:'ret', m:'200'}
          ]}
       ]}
@@ -215,10 +219,10 @@ h1{font-size:22px;margin:0 0 6px;letter-spacing:-.01em;font-weight:700}
       out.push('<path d="'+loop+'" fill="none" stroke="'+a.c+
                '" stroke-width="1.6" marker-end="url(#m-arrow)"/>');
       out.push('<rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" rx="8" fill="var(--note)" stroke="'+
-               a.c+'" stroke-opacity="0.35"/>');
+               (st.hl ? 'var(--hl)' : a.c)+'" stroke-opacity="'+(st.hl ? '0.6' : '0.35')+'"/>');
       L.forEach(function(t,i){
         var txt = (i === 0 ? '(' + n + ') ' : '') + t;
-        out.push('<text x="'+(bx+14)+'" y="'+(by+23+i*17)+'" class="note">'+esc(txt)+'</text>');
+        out.push('<text x="'+(bx+14)+'" y="'+(by+23+i*17)+'" class="note'+(st.hl ? ' hl' : '')+'">'+esc(txt)+'</text>');
       });
       y = by + bh + 22;
       return;
@@ -232,7 +236,7 @@ h1{font-size:22px;margin:0 0 6px;letter-spacing:-.01em;font-weight:700}
 
     lines.forEach(function(t3,i){
       var ty = ay - 9 - (nl-1-i)*15;
-      var cls = (i===0) ? 'msg' : 'det';
+      var cls = ((i===0) ? 'msg' : 'det') + (st.hl ? ' hl' : '');
       out.push('<text x="'+cx+'" y="'+ty+'" class="'+cls+'" text-anchor="middle">'+esc(t3)+'</text>');
     });
 
