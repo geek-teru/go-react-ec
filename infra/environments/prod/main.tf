@@ -61,3 +61,25 @@ module "ecs" {
   api_image_tag          = var.api_image_tag
 
 }
+
+# ----------------------------------------
+# RDS
+# ----------------------------------------
+module "rds" {
+  source = "../../modules/rds"
+
+  env          = var.env
+  service_name = var.service_name
+
+
+  min_capacity            = 0 # 使っていないときは自動で一時停止
+  max_capacity            = 2
+  instance_count          = 1
+  db_subnet_group_ids     = module.network.private_db_subnet_ids
+  vpc_security_group_ids  = [module.network.db_security_group_id]
+  performance_insights    = false
+  enhanced_monitoring     = false
+  slow_query_log          = true
+  backup_retention_period = 1
+
+}
