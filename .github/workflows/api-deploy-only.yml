@@ -41,7 +41,7 @@ jobs:
 
       - name: Set Environment Variables
         run: |
-          ECR_REPOSITORY_NAME=${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ inputs.environment }}-${{ env.SERVICE_NAME }}/${{ env.CONTAINER_NAME }}
+          ECR_REPOSITORY_NAME=${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ inputs.environment }}-${{ env.SERVICE_NAME }}/${{ inputs.container_name }}
           echo "ECR_REPOSITORY_NAME=$ECR_REPOSITORY_NAME" >> $GITHUB_ENV
 
           ECS_CLUSTER_NAME=${{ inputs.environment }}-${{ env.SERVICE_NAME }}
