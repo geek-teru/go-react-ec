@@ -2,15 +2,15 @@
 # API タスク定義
 # ----------------------------------------
 resource "aws_ecs_task_definition" "api" {
-  family       = "${local.name_prefix}-api"
+  family       = local.name_prefix
   track_latest = true
 
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = "256"
   memory                   = "512"
-  execution_role_arn       = aws_iam_role.ecs_task_execution.arn
-  task_role_arn            = aws_iam_role.api_task.arn
+  execution_role_arn       = var.execution_role_arn
+  task_role_arn            = aws_iam_role.task_role.arn
 
   runtime_platform {
     operating_system_family = "LINUX"
@@ -47,7 +47,7 @@ resource "aws_ecs_task_definition" "api" {
       logConfiguration = {
         logDriver = "awslogs"
         options = {
-          awslogs-group         = aws_cloudwatch_log_group.api.name
+          awslogs-group         = aws_cloudwatch_log_group.ecs_log_group.name
           awslogs-region        = "ap-northeast-1"
           awslogs-stream-prefix = "api"
         }
