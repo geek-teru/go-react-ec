@@ -6,6 +6,16 @@ on:
         type: environment
         description: 'target environment'
         required: true
+      container_name:
+        type: choice
+        description: 'target container name'
+        required: true
+        options:
+          - member-api
+          - catalog-api
+          - cart-api
+          - order-api
+          - payment-api
 
 permissions:
   id-token: write
@@ -18,7 +28,6 @@ jobs:
 
     env:
       SERVICE_NAME: sample-ec
-      CONTAINER_NAME: api
       DOCKER_CTX: ./api
       DOCKERFILE: ./api/Dockerfile
 
@@ -34,7 +43,7 @@ jobs:
           ECS_CLUSTER_NAME=${{ inputs.environment }}-${{ env.SERVICE_NAME }}
           echo "ECS_CLUSTER_NAME=$ECS_CLUSTER_NAME" >> $GITHUB_ENV
 
-          ECS_TASK_NAME=${{ inputs.environment }}-${{ env.SERVICE_NAME }}-${{ env.CONTAINER_NAME }}
+          ECS_TASK_NAME=${{ inputs.environment }}-${{ env.SERVICE_NAME }}-${{ inputs.container_name}}
           echo "ECS_TASK_NAME=$ECS_TASK_NAME" >> $GITHUB_ENV
 
       - name: AWS login
