@@ -1,22 +1,50 @@
+# ----------------------------------------
+# Base
+# ----------------------------------------
 variable "env" {
   type    = string
   default = "prod"
 }
 
-variable "service_name" {
+variable "system_name" {
   type    = string
   default = "sample-ec"
 }
 
+data "aws_caller_identity" "current" {}
+
+# ----------------------------------------
+# Service Name
+# ----------------------------------------
+variable "member-api" {
+  type    = string
+  default = "member-api"
+}
+
+variable "catalog-api" {
+  type    = string
+  default = "catalog-api"
+}
+
+variable "cart-api" {
+  type    = string
+  default = "cart-api"
+}
+
+variable "order-api" {
+  type    = string
+  default = "order-api"
+}
+
+variable "payment-api" {
+  type    = string
+  default = "payment-api"
+}
+
+# ----------------------------------------
+# Zone Name
+# ----------------------------------------
 variable "zone_name" {
   type    = string
   default = "geek-teru.com"
-}
-
-data "aws_caller_identity" "current" {}
-
-# 指定したら ECR のこのタグを使う。省略したら稼働中の api サービスのイメージを引き継ぐ（初回の apply では必須）
-variable "api_image_tag" {
-  type    = string
-  default = ""
 }

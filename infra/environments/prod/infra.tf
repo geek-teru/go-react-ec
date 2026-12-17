@@ -4,8 +4,8 @@
 module "network" {
   source = "../../modules/network"
 
-  env          = var.env
-  service_name = var.service_name
+  env         = var.env
+  system_name = var.system_name
 
   vpc_cidr_block = "10.30.0.0/16"
 
@@ -33,33 +33,34 @@ module "network" {
 module "alb" {
   source = "../../modules/alb"
 
-  env          = var.env
-  service_name = var.service_name
+  env         = var.env
+  system_name = var.system_name
 
   vpc_id            = module.network.vpc_id
   public_subnet_ids = module.network.public_subnet_ids
   security_group_id = module.network.alb_security_group_id
 
   zone_name   = var.zone_name
-  domain_name = "${var.service_name}.${var.zone_name}"
+  domain_name = "${var.system_name}.${var.zone_name}"
 
   enable_access_log = true
 }
 
 # ----------------------------------------
-# ECS
+# ECS Base
 # ----------------------------------------
-module "ecs" {
-  source = "../../modules/ecs"
+module "ecs_base" {
+  source = "../../modules/ecs_base"
 
-  env          = var.env
-  service_name = var.service_name
-
-  private_app_subnet_ids = module.network.private_app_subnet_ids
-  api_security_group_id  = module.network.api_security_group_id
-  api_target_group_arn   = module.alb.api_target_group_arn
-  api_image_tag          = var.api_image_tag
-
+  env         = var.env
+  system_name = var.system_name
+  service_names = [
+    var.member-api,
+    var.catalog-api,
+    var.cart-api,
+    var.order-api,
+    var.payment-api
+  ]
 }
 
 # ----------------------------------------
@@ -68,9 +69,8 @@ module "ecs" {
 module "rds" {
   source = "../../modules/rds"
 
-  env          = var.env
-  service_name = var.service_name
-
+  env         = var.env
+  system_name = var.system_name
 
   min_capacity            = 0 # 使っていないときは自動で一時停止
   max_capacity            = 2

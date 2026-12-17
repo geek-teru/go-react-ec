@@ -1,16 +1,21 @@
+
+data "aws_secretsmanager_secret" "secret" {
+  name = "go-react-ec/${var.env}/${var.service_name}"
+}
+
 # ----------------------------------------
 # API タスク定義
 # ----------------------------------------
-resource "aws_ecs_task_definition" "api" {
-  family       = "${local.name_prefix}-api"
+resource "aws_ecs_task_definition" "task_definition" {
+  family       = local.name_prefix
   track_latest = true
 
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = "256"
   memory                   = "512"
-  execution_role_arn       = aws_iam_role.ecs_task_execution.arn
-  task_role_arn            = aws_iam_role.api_task.arn
+  execution_role_arn       = var.execution_role_arn
+  task_role_arn            = aws_iam_role.task_role.arn
 
   runtime_platform {
     operating_system_family = "LINUX"
@@ -42,12 +47,27 @@ resource "aws_ecs_task_definition" "api" {
       # DB の接続情報は「Aurora Serverless v2 によるデータベースの構築」で足す
       environment = [
         { name = "SERVICE_ENV", value = var.env },
+        { name = "DB_ADDR", value = var.db_addr },
+        { name = "DB_PORT", value = "5432" },
+        { name = "DB_NAME", value = var.db_name },
+        { name = "DB_SSL_MODE", value = "require" },
+      ]
+
+      secrets = [
+        {
+          name      = "DB_PASSWORD"
+          valueFrom = "${data.aws_secretsmanager_secret.secret.arn}:DB_PASSWORD::"
+        },
+        {
+          name      = "DB_USER"
+          valueFrom = "${data.aws_secretsmanager_secret.secret.arn}:DB_USER::"
+        },
       ]
 
       logConfiguration = {
         logDriver = "awslogs"
         options = {
-          awslogs-group         = aws_cloudwatch_log_group.api.name
+          awslogs-group         = aws_cloudwatch_log_group.ecs_log_group.name
           awslogs-region        = "ap-northeast-1"
           awslogs-stream-prefix = "api"
         }

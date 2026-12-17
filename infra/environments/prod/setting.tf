@@ -6,7 +6,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project     = var.service_name
+      Project     = var.system_name
       Environment = var.env
       ManagedBy   = "terraform"
     }
