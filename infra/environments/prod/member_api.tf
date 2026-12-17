@@ -16,5 +16,9 @@ module "ecs_member_api" {
   subnet_ids        = module.network.private_app_subnet_ids
   security_group_id = module.network.api_security_group_id
   target_group_arn  = module.alb.api_target_group_arn
-  image_tag         = "20261213-2058"
+  image_tag         = ""
+
+  # DB 接続情報
+  db_addr = module.rds.cluster_endpoint
+  db_name = "member_db"
 }

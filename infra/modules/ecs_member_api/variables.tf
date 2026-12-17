@@ -47,3 +47,12 @@ variable "image_tag" {
   type    = string
   default = ""
 }
+
+variable "db_addr" {
+  type = string
+}
+
+variable "db_name" {
+  type = string
+}
+

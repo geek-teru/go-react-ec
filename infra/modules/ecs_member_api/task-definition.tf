@@ -1,7 +1,12 @@
+
+data "aws_secretsmanager_secret" "secret" {
+  name = "go-react-ec/${var.env}/${var.service_name}"
+}
+
 # ----------------------------------------
 # API タスク定義
 # ----------------------------------------
-resource "aws_ecs_task_definition" "api" {
+resource "aws_ecs_task_definition" "task_definition" {
   family       = local.name_prefix
   track_latest = true
 
@@ -42,6 +47,21 @@ resource "aws_ecs_task_definition" "api" {
       # DB の接続情報は「Aurora Serverless v2 によるデータベースの構築」で足す
       environment = [
         { name = "SERVICE_ENV", value = var.env },
+        { name = "DB_ADDR", value = var.db_addr },
+        { name = "DB_PORT", value = "5432" },
+        { name = "DB_NAME", value = var.db_name },
+        { name = "DB_SSL_MODE", value = "require" },
+      ]
+
+      secrets = [
+        {
+          name      = "DB_PASSWORD"
+          valueFrom = "${data.aws_secretsmanager_secret.secret.arn}:DB_PASSWORD::"
+        },
+        {
+          name      = "DB_USER"
+          valueFrom = "${data.aws_secretsmanager_secret.secret.arn}:DB_USER::"
+        },
       ]
 
       logConfiguration = {

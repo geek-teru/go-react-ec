@@ -4,7 +4,7 @@
 resource "aws_ecs_service" "ecs_service" {
   name            = local.name_prefix
   cluster         = var.cluster_id
-  task_definition = aws_ecs_task_definition.api.arn
+  task_definition = aws_ecs_task_definition.task_definition.arn
   desired_count   = 1
   launch_type     = "FARGATE"
 
