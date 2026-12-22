@@ -6,7 +6,13 @@ runs:
   steps:
     - name: Build Docker image
       run: |
-        docker build -t ${{ env.ECR_REPOSITORY_NAME }}:${{ env.IMAGE_TAG }} -f ${{ env.DOCKERFILE }} ${{ env.DOCKER_CTX }}
+        docker buildx build \
+        --provenance=false \
+        --sbom=false \
+        -t ${{ env.ECR_REPOSITORY_NAME }}:${{ env.IMAGE_TAG }} \
+        -f ${{ env.DOCKERFILE }} \
+        ${{ env.DOCKER_CTX }} \
+        --push
       shell: bash
 
     - name: Push Docker image
