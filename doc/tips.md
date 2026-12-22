@@ -10,6 +10,7 @@
 - [Go のテストの作法](#go-のテストの作法)
 - [Factory パターンとテストデータのファクトリ](#factory-パターンとテストデータのファクトリ)
 - [E2E の3点セット（TestMain・helper・factory）](#e2e-の3点セットtestmainhelperfactory)
+- [PostgreSQL のロール・OWNER・メンバー](#postgresql-のロールownerメンバー)
 
 ## go mod init と依存の追加
 
@@ -212,3 +213,37 @@ func TestXxx(t *testing.T) {
 - 重い準備（コンテナの起動）は `TestMain` で1回、軽い準備（TRUNCATE）はテストごと、と分けることで、速さとテスト間の独立を両立する
 - データが要らないテスト（ヘルスチェック）はファクトリを使わない。テーブルができると3つそろって使う
 - 呼び方の出典: setup / teardown とフィクスチャは xUnit の用語、Test Data Builder・Object Mother はテストデータ作りのパターン名
+
+## PostgreSQL のロール・OWNER・メンバー
+
+| 用語 | 意味 | このリポジトリでの例 |
+| --- | --- | --- |
+| ロール | ユーザーとグループをまとめた仕組み。`LOGIN` を付けたロールはログインに使える（＝ユーザー） | `master`、`member_app` |
+| OWNER（所有者） | DB・テーブルなどの持ち主。持ち主はそのオブジェクトで何でもできる（作る・消す・権限を渡す） | `member_db` の OWNER は `member_app` |
+| メンバー | `GRANT A TO B` で B が A のメンバーになる（グループへの所属）。B は A の権限を使える | `master` は `member_app` のメンバー |
+
+PostgreSQL 16 では、メンバーになったときにできることが3つに分かれている。
+
+| オプション | できること | 例 |
+| --- | --- | --- |
+| `INHERIT` | A の権限を、自分の権限のように使える | `GRANT A TO B WITH INHERIT TRUE` |
+| `SET` | `SET ROLE A` で A になりきれる | `GRANT A TO B WITH SET TRUE` |
+| `ADMIN` | A に他人を加えたり外したりできる | `GRANT A TO B WITH ADMIN TRUE` |
+
+db-init の init.sql では、次の順で DB とユーザーを作る。
+
+```sql
+CREATE ROLE member_app LOGIN;                           -- master がユーザーを作る（master には ADMIN だけが付く）
+GRANT member_app TO CURRENT_USER WITH SET TRUE;         -- master に SET を足す
+CREATE DATABASE member_db OWNER member_app;             -- member_app を持ち主にして DB を作る
+```
+
+```text
+master ──(メンバー: ADMIN + SET)──▶ member_app ──(OWNER)──▶ member_db
+```
+
+- 他のロールを OWNER にする操作は「そのロールになりきって作る」のと同じなので、PostgreSQL は `SET` 付きのメンバーにしか許さない。これが無いと、他人に勝手にオブジェクトを押しつけられる
+- Aurora の `master`（`rds_superuser`）は本物のスーパーユーザーではないので、このチェックを受ける
+- PostgreSQL 16 では、`CREATEROLE` で作ったロールに作った本人が自動でメンバーになるが、付くのは `ADMIN` だけで `SET` は付かない。そのため `GRANT ... WITH SET TRUE` が要る
+- `member_db` の OWNER を `member_app` にするのは、goose が `member_app` でログインしてテーブルを作れるようにするため（PostgreSQL 15 以降、`public` スキーマに書けるのは DB の持ち主だけ）
+- OWNER を `master` のままにして、`member_app` に `public` スキーマの `USAGE, CREATE` だけを渡す方法もある

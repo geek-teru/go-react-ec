@@ -47,7 +47,7 @@ resource "aws_ecs_task_definition" "task_definition" {
       # DB の接続情報は「Aurora Serverless v2 によるデータベースの構築」で足す
       environment = [
         { name = "SERVICE_ENV", value = var.env },
-        { name = "DB_ADDR", value = var.db_addr },
+        { name = "DB_HOST", value = var.db_host },
         { name = "DB_PORT", value = "5432" },
         { name = "DB_NAME", value = var.db_name },
         { name = "DB_SSL_MODE", value = "require" },

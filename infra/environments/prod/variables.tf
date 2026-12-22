@@ -16,6 +16,11 @@ data "aws_caller_identity" "current" {}
 # ----------------------------------------
 # Service Name
 # ----------------------------------------
+variable "db-init" {
+  type    = string
+  default = "db-init"
+}
+
 variable "member-api" {
   type    = string
   default = "member-api"

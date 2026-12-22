@@ -3,7 +3,7 @@ export
 
 MIGRATIONS_DIR := api/db/migrations
 
-.PHONY: up down api-dev web-dev migrate-up migrate-down migrate-status test e2e lint fmt
+.PHONY: up down api-dev web-dev migrate-up migrate-down migrate-status test e2e lint fmt psql
 
 up: ## Postgres と stripe-mock を起動
 	docker compose up -d --wait
@@ -37,3 +37,6 @@ test: ## ユニットテスト（後続タスクで実装）
 
 e2e: ## API の E2E（Docker が必要。testcontainers がコンテナを起動する）
 	cd api && go test -tags=e2e -count=1 ./e2e/...
+
+psql: ## psql で接続
+	docker compose exec db psql -U local -d local
