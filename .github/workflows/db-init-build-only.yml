@@ -1,4 +1,4 @@
-name: api-build-only
+name: db-init-build-only
 on:
   workflow_dispatch:
     inputs:
