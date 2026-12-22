@@ -17,7 +17,7 @@ type Config struct {
 	Addr     string `env:"DB_ADDR" envDefault:"127.0.0.1"`
 	DBPort   uint16 `env:"DB_PORT" envDefault:"5432"`
 	DBName   string `env:"DB_NAME" envDefault:"local"`
-	SSLMode  string `env:"DB_SSLMODE" envDefault:"disable"`
+	SSLMode  string `env:"DB_SSL_MODE" envDefault:"disable"`
 }
 
 // 標準の database/sql の接続を返す（goose のマイグレーションでも使える）
