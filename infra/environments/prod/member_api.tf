@@ -19,6 +19,6 @@ module "ecs_member_api" {
   image_tag         = ""
 
   # DB 接続情報
-  db_addr = module.rds.cluster_endpoint
+  db_host = module.rds.cluster_endpoint
   db_name = "member_db"
 }

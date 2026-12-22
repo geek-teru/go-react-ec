@@ -1,10 +1,18 @@
 services:
   db:
-    image: postgres:17
+    build:
+      context: ./database
+      dockerfile: dockerfile
+    image: db-init-postgres:17
     environment:
       POSTGRES_USER: local
       POSTGRES_PASSWORD: local
       POSTGRES_DB: local
+      MEMBER_DB_PASSWORD: member_app
+      CATALOG_DB_PASSWORD: catalog_app
+      CART_DB_PASSWORD: cart_app
+      PROMOTION_DB_PASSWORD: promotion_app
+      ORDER_DB_PASSWORD: order_app
     ports:
       - "5432:5432"
     volumes:

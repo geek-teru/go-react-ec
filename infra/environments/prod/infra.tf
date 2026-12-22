@@ -55,6 +55,7 @@ module "ecs_base" {
   env         = var.env
   system_name = var.system_name
   service_names = [
+    var.db-init,
     var.member-api,
     var.catalog-api,
     var.cart-api,

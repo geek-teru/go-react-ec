@@ -48,7 +48,7 @@ variable "image_tag" {
   default = ""
 }
 
-variable "db_addr" {
+variable "db_host" {
   type = string
 }
 
