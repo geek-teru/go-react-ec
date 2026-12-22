@@ -1,7 +1,8 @@
 # ECR
 output "ecr_repositories" {
-  value = aws_ecr_repository.ecr_repository
+  value = data.aws_ecr_repository.ecr_repository
 }
+
 # ECS Cluster
 output "cluster_name" {
   value = aws_ecs_cluster.app.name
