@@ -7,8 +7,6 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
-
-	"github.com/geek-teru/go-react-ec/api/internal/handler"
 )
 
 // errorBody(Json形式)
@@ -19,7 +17,7 @@ type errorBody struct {
 	} `json:"error"`
 }
 
-func New(logger *slog.Logger, db handler.Pinger) *echo.Echo {
+func New(logger *slog.Logger, db Pinger) *echo.Echo {
 	e := echo.New()
 	e.HideBanner = true
 
@@ -47,7 +45,7 @@ func New(logger *slog.Logger, db handler.Pinger) *echo.Echo {
 
 	api := e.Group("/api")
 
-	healthHandler := handler.NewHealthHandler(db, logger)
+	healthHandler := NewHealthHandler(db, logger)
 
 	// healthcheck
 	api.GET("/health", healthHandler.Health)
