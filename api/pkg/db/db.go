@@ -14,7 +14,7 @@ import (
 type Config struct {
 	User     string `env:"DB_USER" envDefault:"local"`
 	Password string `env:"DB_PASSWORD" envDefault:"local"`
-	Addr     string `env:"DB_ADDR" envDefault:"127.0.0.1"`
+	Host     string `env:"DB_HOST" envDefault:"127.0.0.1"`
 	DBPort   uint16 `env:"DB_PORT" envDefault:"5432"`
 	DBName   string `env:"DB_NAME" envDefault:"local"`
 	SSLMode  string `env:"DB_SSL_MODE" envDefault:"disable"`
@@ -31,7 +31,7 @@ func ConnectDB() (*sql.DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse db config: %w", err)
 	}
-	cfg.Host = c.Addr
+	cfg.Host = c.Host
 	cfg.Port = c.DBPort
 	cfg.User = c.User
 	cfg.Password = c.Password

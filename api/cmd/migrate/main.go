@@ -7,7 +7,7 @@ import (
 	"github.com/pressly/goose/v3"
 
 	"github.com/geek-teru/go-react-ec/api/db/migrations"
-	"github.com/geek-teru/go-react-ec/api/internal/db"
+	"github.com/geek-teru/go-react-ec/api/pkg/db"
 )
 
 func main() {
