@@ -17,3 +17,18 @@ output "private_db_subnet_ids" {
 output "ecs_cluster_name" {
   value = module.ecs_base.cluster_name
 }
+
+# ----------------------------------------
+# DB 初期化タスクの実行（init-deploy ワークフロー）で参照する
+# ----------------------------------------
+output "api_security_group_id" {
+  value = module.network.api_security_group_id
+}
+
+output "db_init_task_definition_arn" {
+  value = module.ecs_db_init.task_definition_arn
+}
+
+output "db_init_log_group_name" {
+  value = module.ecs_db_init.ecs_log_group_name
+}

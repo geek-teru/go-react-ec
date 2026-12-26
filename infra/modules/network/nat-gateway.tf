@@ -6,7 +6,10 @@ resource "aws_eip" "nat" {
     Name = "${local.name_prefix}-nat-eip"
   }
 
-  depends_on = [aws_internet_gateway.ec]
+  depends_on = [
+    aws_internet_gateway.ec,
+    aws_subnet.public
+  ]
 }
 
 resource "aws_nat_gateway" "egress" {
@@ -17,5 +20,8 @@ resource "aws_nat_gateway" "egress" {
     Name = "${local.name_prefix}-nat-${var.nat_gateway_subnet_key}"
   }
 
-  depends_on = [aws_internet_gateway.ec]
+  depends_on = [
+    aws_internet_gateway.ec,
+    aws_eip.nat
+  ]
 }

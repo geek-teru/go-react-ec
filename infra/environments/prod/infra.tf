@@ -44,6 +44,8 @@ module "alb" {
   domain_name = "${var.system_name}.${var.zone_name}"
 
   enable_access_log = true
+
+  depends_on = [module.network]
 }
 
 # ----------------------------------------
@@ -55,13 +57,15 @@ module "ecs_base" {
   env         = var.env
   system_name = var.system_name
   service_names = [
-    var.db-init,
-    var.member-api,
-    var.catalog-api,
-    var.cart-api,
-    var.order-api,
-    var.payment-api
+    var.db_init,
+    var.member_api,
+    var.catalog_api,
+    var.cart_api,
+    var.order_api,
+    var.promotion_api
   ]
+
+  depends_on = [module.network]
 }
 
 # ----------------------------------------
@@ -83,4 +87,40 @@ module "rds" {
   slow_query_log          = true
   backup_retention_period = 1
 
+  depends_on = [module.network]
+}
+
+# ----------------------------------------
+# ECS DB Init
+# ----------------------------------------
+module "ecs_db_init" {
+  source = "../../modules/ecs_db_init"
+
+  env          = var.env
+  system_name  = var.system_name
+  service_name = var.db_init
+
+  # network
+  subnet_ids        = module.network.private_app_subnet_ids
+  security_group_id = module.network.api_security_group_id
+
+  # ECS
+  cluster_id         = module.ecs_base.cluster_id
+  cluster_arn        = module.ecs_base.cluster_arn
+  ecr_repository_url = module.ecs_base.ecr_repositories[var.db_init].repository_url
+  execution_role_arn = module.ecs_base.task_execution_role_arn
+  image_tag          = "20261223-0853"
+
+  # DB 接続情報
+  db_host                = module.rds.cluster_endpoint
+  master_user_secret_arn = module.rds.master_user_secret_arn
+  db_name                = "postgres"
+
+  member_api_secret_arn    = data.aws_secretsmanager_secret.member_api.arn
+  catalog_api_secret_arn   = data.aws_secretsmanager_secret.catalog_api.arn
+  cart_api_secret_arn      = data.aws_secretsmanager_secret.cart_api.arn
+  order_api_secret_arn     = data.aws_secretsmanager_secret.order_api.arn
+  promotion_api_secret_arn = data.aws_secretsmanager_secret.promotion_api.arn
+
+  depends_on = [module.ecs_base]
 }
