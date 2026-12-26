@@ -1,6 +1,6 @@
 
 data "aws_secretsmanager_secret" "secret" {
-  name = "go-react-ec/${var.env}/${var.service_name}"
+  name = "${var.system_name}/${var.env}/${var.service_name}"
 }
 
 # ----------------------------------------

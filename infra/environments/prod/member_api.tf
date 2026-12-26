@@ -6,11 +6,11 @@ module "ecs_member_api" {
 
   env          = var.env
   system_name  = var.system_name
-  service_name = var.member-api
+  service_name = var.member_api
 
   cluster_id         = module.ecs_base.cluster_id
   cluster_arn        = module.ecs_base.cluster_arn
-  ecr_repository_url = module.ecs_base.ecr_repositories[var.member-api].repository_url
+  ecr_repository_url = module.ecs_base.ecr_repositories[var.member_api].repository_url
   execution_role_arn = module.ecs_base.task_execution_role_arn
 
   subnet_ids        = module.network.private_app_subnet_ids
@@ -21,4 +21,6 @@ module "ecs_member_api" {
   # DB 接続情報
   db_host = module.rds.cluster_endpoint
   db_name = "member_db"
+
+  depends_on = [module.ecs_base]
 }

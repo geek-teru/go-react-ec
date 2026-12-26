@@ -16,34 +16,34 @@ data "aws_caller_identity" "current" {}
 # ----------------------------------------
 # Service Name
 # ----------------------------------------
-variable "db-init" {
+variable "db_init" {
   type    = string
   default = "db-init"
 }
 
-variable "member-api" {
+variable "member_api" {
   type    = string
   default = "member-api"
 }
 
-variable "catalog-api" {
+variable "catalog_api" {
   type    = string
   default = "catalog-api"
 }
 
-variable "cart-api" {
+variable "cart_api" {
   type    = string
   default = "cart-api"
 }
 
-variable "order-api" {
+variable "order_api" {
   type    = string
   default = "order-api"
 }
 
-variable "payment-api" {
+variable "promotion_api" {
   type    = string
-  default = "payment-api"
+  default = "promotion-api"
 }
 
 # ----------------------------------------

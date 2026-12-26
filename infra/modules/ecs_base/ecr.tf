@@ -38,25 +38,23 @@
 #   })
 # }
 
-
-
 # ECRはterraform destroy しても消えないようにstateから削除し,
 # dataブロックで参照するようにする
-removed {
-  from = aws_ecr_repository.ecr_repository
+# removed {
+#   from = aws_ecr_repository.ecr_repository
 
-  lifecycle {
-    destroy = false
-  }
-}
+#   lifecycle {
+#     destroy = false
+#   }
+# }
 
-removed {
-  from = aws_ecr_lifecycle_policy.ecr_lifecycle_policy
+# removed {
+#   from = aws_ecr_lifecycle_policy.ecr_lifecycle_policy
 
-  lifecycle {
-    destroy = false
-  }
-}
+#   lifecycle {
+#     destroy = false
+#   }
+# }
 
 data "aws_ecr_repository" "ecr_repository" {
   for_each = toset(var.service_names)

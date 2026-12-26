@@ -1,0 +1,133 @@
+name: init-deploy
+run-name: init-deploy - ${{ inputs.environment }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: environment
+        description: 'target environment'
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs: 
+  apply:
+    # only default branch
+    if: ${{ github.ref == 'refs/heads/main' }}
+    
+    runs-on: ubuntu-latest
+    
+    environment: ${{ inputs.environment }}
+
+    defaults:
+      run:
+        working-directory: infra/environments/${{ inputs.environment }}
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: AWS login
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          role-to-assume: ${{ secrets.AWS_CICD_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      
+      - name: Resolve Terraform version
+        id: terraform-version
+        run: echo "version=$(cat "$GITHUB_WORKSPACE/infra/.terraform-version")" >> "$GITHUB_OUTPUT"
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ steps.terraform-version.outputs.version }}
+          terraform_wrapper: false # terraform output の結果をそのまま jq に渡すため
+
+      - name: terraform init
+        run: terraform init -input=false
+        id: init
+
+      - name: terraform validate
+        run: terraform validate -no-color
+        id: validate
+
+      # ----------------------------------------
+      # Network ALB ECS RDS の作成
+      # ----------------------------------------
+      - name: terraform apply
+        id: apply
+        run: |
+          terraform apply -auto-approve -no-color -input=false \
+            -target=module.network \
+            -target=module.alb \
+            -target=module.ecs_base \
+            -target=module.rds \
+            -target=module.ecs_db_init
+
+      # ----------------------------------------
+      # DB の初期化
+      # ----------------------------------------
+      - name: Get terraform outputs
+        run: |
+          outputs=$(terraform output -json)
+          cluster=$(jq -er '.ecs_cluster_name.value' <<< "$outputs")
+          task_definition=$(jq -er '.db_init_task_definition_arn.value' <<< "$outputs")
+          log_group=$(jq -er '.db_init_log_group_name.value' <<< "$outputs")
+          network=$(jq -ec '{
+            awsvpcConfiguration: {
+              subnets: .private_app_subnet_ids.value,
+              securityGroups: [.api_security_group_id.value],
+              assignPublicIp: "DISABLED"
+            }
+          }' <<< "$outputs")
+
+          {
+            echo "CLUSTER=$cluster"
+            echo "TASK_DEFINITION=$task_definition"
+            echo "LOG_GROUP=$log_group"
+            echo "NETWORK_CONFIGURATION=$network"
+          } >> "$GITHUB_ENV"
+
+      - name: Run db-init task
+        run: |
+          result=$(aws ecs run-task \
+            --cluster "$CLUSTER" \
+            --task-definition "$TASK_DEFINITION" \
+            --launch-type FARGATE \
+            --network-configuration "$NETWORK_CONFIGURATION")
+
+          # 起動できなくてもコマンド自体は成功することがあるので、taskArn の有無で判定する
+          task_arn=$(jq -r '.tasks[0].taskArn // empty' <<< "$result")
+          if [ -z "$task_arn" ]; then
+            jq '.failures' <<< "$result"
+            echo "::error::DB 初期化タスクを起動できませんでした"
+            exit 1
+          fi
+          echo "TASK_ARN=$task_arn" >> "$GITHUB_ENV"
+
+      # 最大 10 分待つ
+      - name: Wait for db-init task
+        run: aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK_ARN"
+
+      - name: Show db-init logs
+        if: ${{ always() && env.TASK_ARN != '' }}
+        continue-on-error: true # コンテナの起動前に失敗するとログがない
+        run: |
+          # ストリーム名は「プレフィックス/コンテナ名/タスク ID」。プレフィックスとコンテナ名はどちらも db-init
+          aws logs tail "$LOG_GROUP" \
+            --log-stream-names "db-init/db-init/${TASK_ARN##*/}" \
+            --since 1h
+
+      - name: Check db-init result
+        run: |
+          task=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK_ARN")
+          exit_code=$(jq -r '.tasks[0].containers[0].exitCode // "none"' <<< "$task")
+          echo "exitCode: $exit_code"
+
+          if [ "$exit_code" != "0" ]; then
+            jq '.tasks[0] | {stoppedReason, containers: [.containers[] | {name, reason, exitCode}]}' <<< "$task"
+            echo "::error::DB の初期化に失敗しました"
+            exit 1
+          fi

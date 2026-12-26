@@ -51,7 +51,10 @@ resource "aws_iam_role_policy" "ecs_task_execution_policy" {
           "secretsmanager:GetSecretValue",
           "secretsmanager:DescribeSecret"
         ],
-        "Resource" : "arn:aws:secretsmanager:ap-northeast-1:*:secret:go-react-ec/${var.env}/*"
+        "Resource" : [
+          "arn:aws:secretsmanager:ap-northeast-1:*:secret:${var.system_name}/${var.env}/*",
+          "arn:aws:secretsmanager:ap-northeast-1:*:secret:rds!cluster-*"
+        ]
       },
       {
         "Sid" : "AllowSSMParameterReadAccess",

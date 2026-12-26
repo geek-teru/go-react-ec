@@ -13,6 +13,7 @@ init_service() {
     --set "app_pw=$app_pw" \
     --file /docker-entrypoint-initdb.d/sql/init.sql
 
+  # DB_HOST が指定されている場合はホストを設定。パスワードは PGPASSWORD 環境変数を自動で読み込む。
   if [ -n "${DB_HOST:-}" ]; then
     set -- --host "$DB_HOST" "$@"
   fi

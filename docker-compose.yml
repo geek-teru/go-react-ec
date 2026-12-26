@@ -2,7 +2,7 @@ services:
   db:
     build:
       context: ./database
-      dockerfile: dockerfile
+      dockerfile: Dockerfile
     image: db-init-postgres:17
     environment:
       POSTGRES_USER: local
