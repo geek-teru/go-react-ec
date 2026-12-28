@@ -10,9 +10,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/geek-teru/go-react-ec/api/internal/config"
 	"github.com/geek-teru/go-react-ec/api/pkg/db"
 	"github.com/geek-teru/go-react-ec/api/pkg/httpserver"
+	"github.com/geek-teru/go-react-ec/api/services/member-api/internal/config"
 )
 
 func main() {

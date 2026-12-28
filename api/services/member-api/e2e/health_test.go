@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/geek-teru/go-react-ec/api/e2e/helper"
+	"github.com/geek-teru/go-react-ec/api/services/member-api/e2e/helper"
 )
 
 // DB を共有して各テストで TRUNCATE するので、t.Parallel() は付けない
