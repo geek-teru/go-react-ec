@@ -3,14 +3,13 @@ package testutil
 import (
 	"context"
 	"database/sql"
+	"embed"
 	"fmt"
 
 	_ "github.com/jackc/pgx/v5/stdlib" // "pgx" ドライバーを登録する
 	"github.com/pressly/goose/v3"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
-
-	"github.com/geek-teru/go-react-ec/api/db/migrations"
 )
 
 // 本番(Neon)・compose と同じメジャーバージョンにそろえる
@@ -60,9 +59,9 @@ func (p *Postgres) Close() error {
 	return testcontainers.TerminateContainer(p.Container)
 }
 
-// Migrate は cmd/migrate と同じ embed の SQL で goose up する
-func Migrate(sqlDB *sql.DB) error {
-	goose.SetBaseFS(migrations.FS)
+// テスト用のMigrate. 渡された SQL のうち、未適用のマイグレーションをすべて適用する
+func Migrate(sqlDB *sql.DB, migrationsFS embed.FS) error {
+	goose.SetBaseFS(migrationsFS)
 	if err := goose.SetDialect("postgres"); err != nil {
 		return err
 	}

@@ -15,7 +15,7 @@ data "aws_ecs_container_definition" "task_definition" {
   count = var.image_tag == "" ? 1 : 0
 
   task_definition = data.aws_ecs_service.ecs_service[0].task_definition
-  container_name  = "api"
+  container_name  = var.service_name
 }
 
 locals {

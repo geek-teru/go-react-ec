@@ -9,6 +9,7 @@ runs:
         docker buildx build \
         --provenance=false \
         --sbom=false \
+        --build-arg SERVICE=${{ env.SERVICE_NAME }} \
         -t ${{ env.ECR_REPOSITORY_NAME }}:${{ env.IMAGE_TAG }} \
         -f ${{ env.DOCKERFILE }} \
         ${{ env.DOCKER_CTX }} \

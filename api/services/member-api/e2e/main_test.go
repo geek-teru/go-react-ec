@@ -1,5 +1,7 @@
 //go:build e2e
 
+// member-api の E2E テスト。DB はテスト用の Postgres を立てて、マイグレーションを実行してからテストする。
+
 package e2e
 
 import (
@@ -11,8 +13,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/geek-teru/go-react-ec/api/internal/httpserver"
-	"github.com/geek-teru/go-react-ec/api/internal/testutil"
+	"github.com/geek-teru/go-react-ec/api/pkg/httpserver"
+	"github.com/geek-teru/go-react-ec/api/pkg/testutil"
+	"github.com/geek-teru/go-react-ec/api/services/member-api/db/migrations"
 )
 
 // パッケージ内のテストで共有する
@@ -28,6 +31,7 @@ func TestMain(m *testing.M) {
 func run(m *testing.M) int {
 	ctx := context.Background()
 
+	// テスト用の Postgres を立てる
 	pg, err := testutil.StartPostgres(ctx)
 	if err != nil {
 		log.Printf("setup: %v", err)
@@ -39,7 +43,8 @@ func run(m *testing.M) int {
 		}
 	}()
 
-	if err := testutil.Migrate(pg.DB); err != nil {
+	// マイグレーションを実行する
+	if err := testutil.Migrate(pg.DB, migrations.FS); err != nil {
 		log.Printf("migrate: %v", err)
 		return 1
 	}
@@ -48,8 +53,11 @@ func run(m *testing.M) int {
 	// cmd/server と同じ組み立て関数を通す。ログはテストの出力を汚さないよう捨てる
 	e := httpserver.New(slog.New(slog.DiscardHandler), pg.DB)
 	srv := httptest.NewServer(e)
-	defer srv.Close()
-	baseURL = srv.URL
 
+	// テスト終了時にサーバを閉じる
+	defer srv.Close()
+
+	// テスト実行
+	baseURL = srv.URL
 	return m.Run()
 }
