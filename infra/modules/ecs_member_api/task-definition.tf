@@ -24,14 +24,14 @@ resource "aws_ecs_task_definition" "task_definition" {
 
   container_definitions = jsonencode([
     {
-      name      = "api"
+      name      = var.service_name
       image     = local.api_image
       essential = true
 
       # name は Service Connect の port_name で参照する
       portMappings = [
         {
-          name          = "api"
+          name          = "http"
           containerPort = 8080
           hostPort      = 8080 # awsvpc では containerPort と同じ値を AWS が補うので、差分を出さないよう明示する
           protocol      = "tcp"

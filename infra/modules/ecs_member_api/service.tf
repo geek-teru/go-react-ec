@@ -29,7 +29,7 @@ resource "aws_ecs_service" "ecs_service" {
 
   load_balancer {
     target_group_arn = var.target_group_arn
-    container_name   = "api"
+    container_name   = var.service_name
     container_port   = 8080
   }
 
@@ -38,7 +38,7 @@ resource "aws_ecs_service" "ecs_service" {
     namespace = aws_service_discovery_http_namespace.app.arn
 
     service {
-      port_name = "api" # タスク定義の portMappings[].name
+      port_name = "http" # タスク定義の portMappings[].name
 
       client_alias {
         dns_name = "api"

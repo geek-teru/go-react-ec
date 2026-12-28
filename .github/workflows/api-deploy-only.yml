@@ -6,9 +6,9 @@ on:
         type: environment
         description: 'target environment'
         required: true
-      container_name:
+      service_name:
         type: choice
-        description: 'target container name'
+        description: 'target service name'
         required: true
         options:
           - member-api
@@ -31,7 +31,8 @@ jobs:
     environment: ${{ inputs.environment }}
 
     env:
-      SERVICE_NAME: sample-ec
+      SYSTEM_NAME: sample-ec
+      SERVICE_NAME: ${{ inputs.service_name }}
       DOCKER_CTX: ./api
       DOCKERFILE: ./api/Dockerfile
 
@@ -41,13 +42,13 @@ jobs:
 
       - name: Set Environment Variables
         run: |
-          ECR_REPOSITORY_NAME=${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ inputs.environment }}-${{ env.SERVICE_NAME }}/${{ inputs.container_name }}
+          ECR_REPOSITORY_NAME=${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ inputs.environment }}-${{ env.SYSTEM_NAME }}/${{ env.SERVICE_NAME }}
           echo "ECR_REPOSITORY_NAME=$ECR_REPOSITORY_NAME" >> $GITHUB_ENV
 
-          ECS_CLUSTER_NAME=${{ inputs.environment }}-${{ env.SERVICE_NAME }}
+          ECS_CLUSTER_NAME=${{ inputs.environment }}-${{ env.SYSTEM_NAME }}
           echo "ECS_CLUSTER_NAME=$ECS_CLUSTER_NAME" >> $GITHUB_ENV
 
-          ECS_TASK_NAME=${{ inputs.environment }}-${{ env.SERVICE_NAME }}-${{ inputs.container_name }}
+          ECS_TASK_NAME=${{ inputs.environment }}-${{ env.SYSTEM_NAME }}-${{ env.SERVICE_NAME }}
           echo "ECS_TASK_NAME=$ECS_TASK_NAME" >> $GITHUB_ENV
 
           echo "IMAGE_TAG=${{ github.event.inputs.image_tag }}" >> $GITHUB_ENV
