@@ -21,8 +21,16 @@ output "alb_security_group_id" {
   value = aws_security_group.alb.id
 }
 
-output "api_security_group_id" {
-  value = aws_security_group.api.id
+output "svc_security_group_id" {
+  value = aws_security_group.svc.id
+}
+
+output "member_api_security_group_id" {
+  value = aws_security_group.member_api.id
+}
+
+output "db_init_security_group_id" {
+  value = aws_security_group.db_init.id
 }
 
 output "db_security_group_id" {

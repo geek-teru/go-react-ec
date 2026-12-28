@@ -34,11 +34,16 @@ variable "subnet_ids" {
   type = list(string)
 }
 
-variable "security_group_id" {
-  type = string
+# サービスの SG と、全サービス共通の SG
+variable "security_group_ids" {
+  type = list(string)
 }
 
 variable "target_group_arn" {
+  type = string
+}
+
+variable "service_connect_namespace_arn" {
   type = string
 }
 

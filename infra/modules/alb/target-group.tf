@@ -1,6 +1,6 @@
 # ECS Fargate（awsvpc）なので target_type は ip
-resource "aws_alb_target_group" "api" {
-  name                 = "${local.name_prefix}-api"
+resource "aws_alb_target_group" "member_api" {
+  name                 = "${local.name_prefix}-member-api"
   vpc_id               = var.vpc_id
   port                 = 8080
   protocol             = "HTTP"
@@ -17,6 +17,6 @@ resource "aws_alb_target_group" "api" {
   }
 
   tags = {
-    Name = "${local.name_prefix}-api"
+    Name = "${local.name_prefix}-member-api"
   }
 }

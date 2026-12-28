@@ -23,7 +23,7 @@ resource "aws_ecs_service" "ecs_service" {
 
   network_configuration {
     subnets          = var.subnet_ids
-    security_groups  = [var.security_group_id]
+    security_groups  = var.security_group_ids
     assign_public_ip = false
   }
 
@@ -35,13 +35,13 @@ resource "aws_ecs_service" "ecs_service" {
 
   service_connect_configuration {
     enabled   = true
-    namespace = aws_service_discovery_http_namespace.app.arn
+    namespace = var.service_connect_namespace_arn
 
     service {
       port_name = "http" # タスク定義の portMappings[].name
 
       client_alias {
-        dns_name = "api"
+        dns_name = var.service_name # http://member-api:8080
         port     = 8080
       }
     }

@@ -78,7 +78,7 @@ jobs:
           network=$(jq -ec '{
             awsvpcConfiguration: {
               subnets: .private_app_subnet_ids.value,
-              securityGroups: [.api_security_group_id.value],
+              securityGroups: [.db_init_security_group_id.value],
               assignPublicIp: "DISABLED"
             }
           }' <<< "$outputs")
