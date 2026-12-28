@@ -102,7 +102,7 @@ module "ecs_db_init" {
 
   # network
   subnet_ids        = module.network.private_app_subnet_ids
-  security_group_id = module.network.api_security_group_id
+  security_group_id = module.network.db_init_security_group_id
 
   # ECS
   cluster_id         = module.ecs_base.cluster_id

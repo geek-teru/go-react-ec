@@ -33,7 +33,7 @@ resource "aws_alb" "public_alb" {
   depends_on = [aws_s3_bucket_policy.alb_access_logs]
 }
 
-# 443: 既定は web、/api/* は api
+# 443: サービスごとのルールで振り分ける。どのルールにも合わないパスは 404
 resource "aws_alb_listener" "public_alb_listener_https" {
   load_balancer_arn = aws_alb.public_alb.arn
   port              = 443
@@ -42,26 +42,29 @@ resource "aws_alb_listener" "public_alb_listener_https" {
   certificate_arn   = data.aws_acm_certificate.ec.arn
 
   default_action {
-    type = "forward"
+    # TODO: フロント実装後に web-catalog への forward に変更
+    type = "fixed-response"
 
-    # TODO: フロント実装後にwebに変更
-    # target_group_arn = aws_alb_target_group.web.arn
-    target_group_arn = aws_alb_target_group.api.arn
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "Not Found"
+      status_code  = "404"
+    }
   }
 }
 
-resource "aws_alb_listener_rule" "api" {
+resource "aws_alb_listener_rule" "member_api" {
   listener_arn = aws_alb_listener.public_alb_listener_https.arn
-  priority     = 100
+  priority     = 10
 
   action {
     type             = "forward"
-    target_group_arn = aws_alb_target_group.api.arn
+    target_group_arn = aws_alb_target_group.member_api.arn
   }
 
   condition {
     path_pattern {
-      values = ["/api/*"]
+      values = ["/api/auth/*", "/api/me"]
     }
   }
 }

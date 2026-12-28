@@ -10,7 +10,7 @@ API は Go（Echo + GORM）、画面は React Router v7。カート・クーポ�
 ![AWS 構成図](doc/architecture.png)
 
 - ALB（HTTPS）がパスで API 5 つ・画面 4 つの ECS サービスに振り分ける（[サービス一覧](#サービス一覧)）
-- サービス間は Service Connect（名前空間 `go-react-ec.local`）で `http://<name>-api:8080` の内部 API `/internal/*` を呼ぶ。内部 API は ALB に出さない
+- サービス間は Service Connect（名前空間 `sample-ec.local`）で `http://<name>-api:8080` の内部 API `/internal/*` を呼ぶ。内部 API は ALB に出さない
 - DB は Aurora Serverless v2 の 1 クラスターに、サービスごとの DB（`<name>_db`）とユーザー（`<name>_app`）を置く。他サービスの DB は参照しない
 - セッションは Cookie `sid` にランダムな ID を入れ、中身は ElastiCache for Valkey Serverless に置く（TTL 30 日、スライディング）。検証は member-api の `/internal/sessions/verify`
 - 注文・決済は order-api が指揮する Saga。金額計算とクーポン・ポイントの予約・確定・取り消しは promotion-api が持つ
